@@ -154,17 +154,6 @@ public abstract class AbstractMessageParser<T extends HttpMessage> implements Ht
             final int maxLineLen,
             final LineParser parser,
             final List<CharArrayBuffer> headerLines) throws HttpException, IOException {
-        return parseHeaders(inBuffer, inputStream, maxHeaderCount, maxLineLen, parser, headerLines, false);
-    }
-
-    private static Header[] parseHeaders(
-            final SessionInputBuffer inBuffer,
-            final InputStream inputStream,
-            final int maxHeaderCount,
-            final int maxLineLen,
-            final LineParser parser,
-            final List<CharArrayBuffer> headerLines,
-            final boolean emptyLineRequired) throws HttpException, IOException {
         Args.notNull(inBuffer, "Session input buffer");
         Args.notNull(inputStream, "Input stream");
         Args.notNull(parser, "Line parser");
@@ -179,10 +168,6 @@ public abstract class AbstractMessageParser<T extends HttpMessage> implements Ht
                 current.clear();
             }
             final int readLen = inBuffer.readLine(current, inputStream);
-            if (readLen == -1 && emptyLineRequired) {
-                // RFC 9112 section 8: the message is incomplete
-                throw new ConnectionClosedException("Premature end of message head: empty line expected");
-            }
             if (readLen == -1 || current.length() < 1) {
                 break;
             }
@@ -289,8 +274,7 @@ public abstract class AbstractMessageParser<T extends HttpMessage> implements Ht
                     this.http1Config.getMaxHeaderCount(),
                     this.http1Config.getMaxLineLength(),
                     this.lineParser,
-                    this.headerLines,
-                    true);
+                    this.headerLines);
             this.message.setHeaders(headers);
             final T result = this.message;
             this.message = null;
