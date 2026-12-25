@@ -1,0 +1,40 @@
+# Runs only in the fork, on the branch "evidence", never part of the pull request.
+# The Java 8 job of maven.yml with a JDK from another vendor, because api.adoptium.net is offline (2026-12-25).
+name: Java 8 from Azul
+on:
+  push:
+    branches: [evidence]
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+    - uses: actions/checkout@v7
+      with:
+        ref: feature/truncated-message-head
+    - id: jdk8
+      uses: actions/setup-java@v6
+      with:
+        distribution: zulu
+        java-version: 8
+    - uses: actions/setup-java@v6
+      with:
+        distribution: temurin
+        java-version: 17
+    - name: Configure Maven toolchains
+      env:
+        TOOLCHAIN_JAVA_HOME: ${{ steps.jdk8.outputs.path }}
+      run: |
+        mkdir -p "${HOME}/.m2"
+        cat > "${HOME}/.m2/toolchains.xml" <<XML
+        <?xml version="1.0" encoding="UTF-8"?>
+        <toolchains>
+          <toolchain>
+            <type>jdk</type>
+            <provides><version>1.8</version></provides>
+            <configuration><jdkHome>${TOOLCHAIN_JAVA_HOME}</jdkHome></configuration>
+          </toolchain>
+        </toolchains>
+        XML
+    - run: ./mvnw -V --file pom.xml --no-transfer-progress -DtrimStackTrace=false -Djunit.jupiter.execution.parallel.enabled=false -DjavaVersion=1.8 -Dhc.jackson3.skip=true -Pdocker
